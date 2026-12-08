@@ -68,10 +68,12 @@ input{font:inherit;font-size:1.2rem;text-align:center;padding:10px;border-radius
 .ph .tb{gap:6px}.ph .nb{width:56px}.ph .nb .gm{width:13px;height:17px}
 
 .gsp{width:20px;flex:none}.cd.nob{background:#d8c9a3;border-color:#8a6d2f}.nobc{gap:6px}
+#ver{position:fixed;right:8px;bottom:calc(4px + env(safe-area-inset-bottom,0px));font-size:11px;opacity:.55;pointer-events:none;z-index:0}
 </style></head><body>
-<div id="app"></div><div id="toast"></div>
+<div id="ver"></div><div id="app"></div><div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
+const VER='v10 · 08-12-2026';document.getElementById('ver').textContent=VER;
 const CN=['Blanco','Azul','Verde','Rojo','Negro','Oro'];
 const app=document.getElementById('app');
 let peer,conn,S,role,me,code,V,PR,sel=null,pk=[],pt=-1,op={m:1,b:1,r:1,c:0};const cn={};
