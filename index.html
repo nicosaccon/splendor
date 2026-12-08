@@ -29,13 +29,26 @@ input{font:inherit;font-size:1.2rem;text-align:center;padding:10px;border-radius
 .log{font-size:.85rem;opacity:.8;min-height:3.6em}.win{font:700 2rem Georgia,serif;color:#e0b020;text-align:center}
 .sel{position:sticky;bottom:8px;background:#1a3140;border:2px solid #e0b020;border-radius:12px;padding:8px;display:flex;gap:10px;align-items:center}
 #toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#d93a3a;padding:8px 14px;border-radius:8px;display:none}
+
+.pls{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
+.pl{gap:4px;padding:7px;border:2px solid transparent;transition:.15s}
+.pl.on{border-color:#e0b020;background:#2f5168;box-shadow:0 0 16px #e0b020aa}
+.pn{display:flex;justify-content:space-between;align-items:baseline}.pn b{max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp{font:700 1.4rem Georgia,serif;color:#e0b020}
+.pl .rw{gap:2px}.pl .ch{min-width:21px;height:21px;font-size:11px}.ch.bn{border-radius:4px}.pl small{opacity:.85}
+.pl.me .pn b{text-decoration:underline}
+.sh{background:#1a3140;border-radius:8px;padding:7px 10px;font-weight:700;cursor:pointer;user-select:none}
+.ph #app{gap:7px;padding:8px 8px 24px}
+.ph .pls{grid-template-columns:1fr 1fr;gap:6px}
+.ph .cd{width:58px;height:80px;padding:4px}.ph .cd .top{font-size:1rem}.ph .cd .cs .ch{min-width:17px;height:17px;font-size:10px}.ph .cd .top .ch{width:17px;height:17px;min-width:17px}
+.ph .nb{width:50px}.ph .ch.lg{min-width:38px;height:38px;font-size:17px}.ph .dk{width:44px;font-size:.7rem}.ph .lv{gap:5px}
 </style></head><body>
 <div id="app"></div><div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const CN=['Blanco','Azul','Verde','Rojo','Negro','Oro'];
 const app=document.getElementById('app');
-let peer,conn,S,role,me,code,V,PR,sel=null,pk=[],tab='m';const cn={};
+let peer,conn,S,role,me,code,V,PR,sel=null,pk=[],pt=-1,op={m:1,b:1,r:1,c:0};const cn={};
 const R=n=>Math.random()*n|0,sum=a=>a.reduce((x,y)=>x+y,0);
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const ls=k=>{try{return localStorage.getItem(k)}catch(e){}};
@@ -83,7 +96,7 @@ function fin(i){const P=S.pl[i],b=bonus(P),k=S.nobles.findIndex(n=>n.k.every((r,
  push()}
 
 /* ---------- estado que se comparte ---------- */
-const pub=()=>({st:S.st,code,pl:S.pl.map(p=>({n:p.n,pts:pts(p),tok:p.tok,bon:bonus(p),nr:p.res.length,nc:p.cards.length})),bank:S.bank,rows:S.rows,dk:S.decks?S.decks.map(d=>d.length):[],nobles:S.nobles||[],turn:S.turn,pend:S.pend,over:S.over,win:S.win,last:S.last,log:S.log});
+const pub=()=>({st:S.st,code,pl:S.pl.map(p=>({n:p.n,pts:pts(p),tok:p.tok,bon:bonus(p),nr:p.res.length,nc:p.cards.length,nn:p.nob.length})),bank:S.bank,rows:S.rows,dk:S.decks?S.decks.map(d=>d.length):[],nobles:S.nobles||[],turn:S.turn,pend:S.pend,over:S.over,win:S.win,last:S.last,log:S.log});
 function push(){V=pub();render();S.pl.forEach((p,i)=>{const c=cn[p.n];c&&c.open&&c.send({v:V,me:i,pr:{cards:p.cards,res:p.res,nob:p.nob}})})}
 
 /* ---------- piezas de interfaz ---------- */
@@ -93,34 +106,29 @@ const nobH=n=>`<div class="nb"><span>★3</span>${n.k.map((k,x)=>k?chip(x,k):'')
 const render=()=>{if(!V)return;role=='host'?board():hand()};
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)}
 
+const plH=v=>`<div class="pls">${v.pl.map((p,i)=>`<div class="pl ${i==v.turn&&!v.over?'on':''} ${role!='host'&&i==me?'me':''}"><div class="pn"><b>${p.n}</b><span class="pp">${p.pts}</span></div><div class="rw">${p.tok.map((n,x)=>chip(x,n)).join('')}</div><div class="rw">${p.bon.map((n,x)=>chip(x,n,'','bn')).join('')}</div><small>🃏${p.nc} 🔒${p.nr} 👑${p.nn}</small></div>`).join('')}</div>`;
 function board(){const v=V;
  if(v.st=='lobby'){app.innerHTML=`<div class="box"><h1>Splendor</h1><div>Código de la mesa</div><h1>${v.code}</h1><div>Jugadores conectados (${v.pl.length}/4):</div>${v.pl.map(p=>`<div><b>${p.n}</b></div>`).join('')||'<small>Nadie todavía</small>'}<button ${v.pl.length<2?'disabled':''} onclick="start()">Empezar partida</button></div>`;return}
- app.innerHTML=`<div class="bar"><b>Splendor</b><span>${v.over?'Fin de la partida':'Turno de <b>'+v.pl[v.turn].n+'</b>'+(v.pend?' (devolviendo fichas)':'')}${v.last&&!v.over?' · última ronda':''}</span></div>
- ${v.over?`<div class="win">Ganó ${v.pl[v.win].n}</div>`:''}
+ app.innerHTML=`${plH(v)}${v.over?`<div class="win">Ganó ${v.pl[v.win].n}</div>`:''}
  <div class="rw">${v.nobles.map(nobH).join('')}</div>
  ${[2,1,0].map(l=>`<div class="lv"><div class="dk">Nivel ${l+1}<br>${v.dk[l]} en mazo</div>${v.rows[l].map(c=>cardH(c)).join('')}</div>`).join('')}
  <div class="rw">${v.bank.map((n,x)=>chip(x,n,'','lg')).join('')}</div>
- <div class="pls">${v.pl.map((p,i)=>`<div class="pl ${i==v.turn&&!v.over?'on':''}"><div><b>${p.n}</b> · ${p.pts} pts</div><div class="rw">${p.tok.map((n,x)=>chip(x,n)).join('')}</div><div class="rw">${p.bon.map((n,x)=>chip(x,n)).join('')}<small>cartas ${p.nc} · reservadas ${p.nr}</small></div></div>`).join('')}</div>
  <div class="log">${v.log.join('<br>')}</div>`}
 
 const okTake=()=>{const av=V.bank.slice(0,5).filter(n=>n>0).length;return(pk.length==2&&pk[0]==pk[1]&&V.bank[pk[0]]>=4)||(pk.length>0&&new Set(pk).size==pk.length&&pk.length==Math.min(3,av))};
 function pick(c){if(pk.length==2&&pk[0]==pk[1])pk=pk[0]==c?[]:[c];else if(pk.includes(c))pk=pk.length==1?[c,c]:pk.filter(x=>x!=c);else if(pk.length<3)pk.push(c);render()}
 function go(a){conn.send(a);pk=[];sel=null}
+const tg=k=>{op[k]=!op[k];render()};
+const sec=(k,t,b)=>`<div class="sh" onclick="tg('${k}')">${op[k]?'▾':'▸'} ${t}</div>${op[k]?b:''}`;
 function hand(){const v=V,m=v.pl[me];
  if(v.st=='lobby'){app.innerHTML=`<div class="box"><h1>Splendor</h1><div>Conectado como <b>${m.n}</b>.<br>Esperando que el tablero empiece la partida…</div>${v.pl.map(p=>`<div>${p.n}</div>`).join('')}</div>`;return}
- const mine=v.turn==me&&!v.over,disc=mine&&v.pend;
- let h=`<div class="bar"><b>${m.n}</b><span>${m.pts} pts</span></div><div class="st ${mine?'on':''}">${v.over?'Ganó '+v.pl[v.win].n:disc?'Tenés más de 10 fichas: tocá una para devolverla':mine?'¡Es tu turno!':'Turno de '+v.pl[v.turn].n}</div>`;
- if(disc)h+=`<div class="rw">${m.tok.map((n,x)=>n?chip(x,n,`go({a:'disc',c:${x}})`,'lg'):'').join('')}</div>`;
- h+=`<div class="tabs">${[['m','Mi mano'],['f','Fichas'],['t','Mesa']].map(([k,l])=>`<button class="${tab==k?'':'s'}" onclick="tab='${k}';render()">${l}</button>`).join('')}</div>`;
- const act=mine&&!v.pend;
- if(tab=='m')h+=`<h3>Mis fichas</h3><div class="rw">${m.tok.map((n,x)=>chip(x,n,'','lg')).join('')}</div>
-  <h3>Descuentos de mis cartas</h3><div class="rw">${m.bon.map((n,x)=>chip(x,n)).join('')}</div>
-  <h3>Reservadas (solo vos las ves)</h3><div class="rw">${PR.res.map((c,i)=>cardH(c,act?`sel={s:'r',i:${i}};render()`:'')).join('')||'<small>Ninguna</small>'}</div>
-  <h3>Compradas</h3><div class="rw">${PR.cards.slice().sort((a,b)=>a.c-b.c).map(c=>cardH(c)).join('')||'<small>Ninguna</small>'}</div>
-  ${PR.nob.length?`<h3>Nobles</h3><div class="rw">${PR.nob.map(nobH).join('')}</div>`:''}
-  <h3>Rivales</h3>${v.pl.map((p,i)=>i==me?'':`<div>${p.n}: <b>${p.pts}</b> pts · ${sum(p.tok)} fichas · ${p.nc} cartas</div>`).join('')}`;
- else if(tab=='f')h+=`<h3>Banco</h3><div class="rw">${v.bank.map((n,x)=>chip(x,n,act&&x<5&&n>0?`pick(${x})`:'','lg')).join('')}</div>`+(act?`<div class="rw">Elegidas: ${pk.map(x=>chip(x,'')).join('')||'—'}</div><button ${okTake()?'':'disabled'} onclick="go({a:'take',c:pk})">Tomar fichas</button><small>3 colores distintos, o 2 iguales si el banco tiene 4 o más.</small>`:'<small>Esperá tu turno para tomar fichas.</small>');
- else h+=`<h3>Nobles</h3><div class="rw">${v.nobles.map(nobH).join('')}</div>`+[2,1,0].map(l=>`<div class="lv"><div class="dk">N${l+1}<br>${v.dk[l]}${act&&v.dk[l]&&PR.res.length<3?`<br><button class="s sm" onclick="go({a:'res',s:'d',l:${l}})">Mazo</button>`:''}</div>${v.rows[l].map((c,i)=>cardH(c,act&&c?`sel={s:'t',l:${l},i:${i}};render()`:'')).join('')}</div>`).join('');
+ const mine=v.turn==me&&!v.over,disc=mine&&v.pend,act=mine&&!v.pend;
+ let h=plH(v)+(v.over?`<div class="win">Ganó ${v.pl[v.win].n}</div>`:'');
+ if(disc)h+=`<div class="st on">Tenés más de 10 fichas: tocá para devolver</div><div class="rw">${m.tok.map((n,x)=>n?chip(x,n,`go({a:'disc',c:${x}})`,'lg'):'').join('')}</div>`;
+ h+=sec('m','Mesa',`<div class="rw">${v.nobles.map(nobH).join('')}</div>`+[2,1,0].map(l=>`<div class="lv"><div class="dk">N${l+1}<br>${v.dk[l]}${act&&v.dk[l]&&PR.res.length<3?`<br><button class="s sm" onclick="go({a:'res',s:'d',l:${l}})">Mazo</button>`:''}</div>${v.rows[l].map((c,i)=>cardH(c,act&&c?`sel={s:'t',l:${l},i:${i}};render()`:'')).join('')}</div>`).join(''));
+ h+=sec('b','Banco',`<div class="rw">${v.bank.map((n,x)=>chip(x,n,act&&x<5&&n>0?`pick(${x})`:'','lg')).join('')}</div>`+(act?`<div class="rw">${pk.map(x=>chip(x,'')).join('')}<button ${okTake()?'':'disabled'} onclick="go({a:'take',c:pk})">Tomar fichas</button></div><small>3 colores distintos, o 2 iguales si el banco tiene 4 o más.</small>`:''));
+ h+=sec('r','Mis reservadas (solo las ves vos)',`<div class="rw">${PR.res.map((c,i)=>cardH(c,act?`sel={s:'r',i:${i}};render()`:'')).join('')||'<small>Ninguna</small>'}</div>`);
+ h+=sec('c','Mis cartas y nobles',`<div class="rw">${PR.cards.slice().sort((a,b)=>a.c-b.c).map(c=>cardH(c)).join('')||'<small>Ninguna</small>'}${PR.nob.map(nobH).join('')}</div>`);
  if(act&&sel){const c=sel.s=='r'?PR.res[sel.i]:v.rows[sel.l][sel.i];
   if(!c)sel=null;else{const g=gold(m.tok,m.bon,c.k);
    h+=`<div class="sel">${cardH(c)}<div>${g<0?'No te alcanza':g?'Podés comprarla usando '+g+' de oro':'Podés comprarla'}<br><br><button ${g<0?'disabled':''} onclick="go({a:'buy',s:'${sel.s}',l:${sel.l|0},i:${sel.i}})">Comprar</button> ${sel.s=='t'&&PR.res.length<3?`<button class="s" onclick="go({a:'res',s:'t',l:${sel.l},i:${sel.i}})">Reservar</button>`:''} <button class="s" onclick="sel=null;render()">✕</button></div></div>`}}
@@ -137,11 +145,11 @@ function host(){role='host';code=Array.from({length:4},()=>'abcdefghjkmnpqrstuvw
    if(i<0){if(S.st!='lobby')return c.send({err:'La partida ya empezó'});if(S.pl.length>=4)return c.send({err:'Mesa llena'});S.pl.push(newP(n))}
    c.pn=n;cn[n]=c;push()}
   else if(c.pn)act(S.pl.findIndex(p=>p.n==c.pn),d)})})}
-function join(){role='guest';const c=document.getElementById('cd').value.trim().toLowerCase(),n=document.getElementById('nm').value.trim();
+function join(){role='guest';document.body.className='ph';const c=document.getElementById('cd').value.trim().toLowerCase(),n=document.getElementById('nm').value.trim();
  if(c.length!=4||!n)return st('Escribí el código y tu nombre');try{localStorage.setItem('nm',n);localStorage.setItem('cd',c)}catch(e){}
  st('Conectando…');peer=new Peer();
  peer.on('open',()=>{conn=peer.connect('splendor-'+c,{reliable:true});conn.on('open',()=>conn.send({a:'hi',n}));
-  conn.on('data',d=>{if(d.err){toast(d.err);return}V=d.v;me=d.me;PR=d.pr;render()});
+  conn.on('data',d=>{if(d.err){toast(d.err);return}V=d.v;me=d.me;PR=d.pr;if(V.st=='play'&&V.turn==me&&pt!=me&&navigator.vibrate)navigator.vibrate(200);pt=V.turn;render()});
   conn.on('close',()=>entry('Se perdió la conexión. Entrá de nuevo con el mismo código y nombre.'))});
  peer.on('error',e=>st(e.type=='peer-unavailable'?'No existe esa mesa. Revisá el código.':'Error: '+e.type))}
 entry();
