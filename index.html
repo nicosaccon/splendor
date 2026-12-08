@@ -60,6 +60,14 @@ input{font:inherit;font-size:1.2rem;text-align:center;padding:10px;border-radius
 .cd .cs{align-items:flex-end}.cd .cs .gm{width:16px;height:21px}.ph .cd .cs .gm{width:13px;height:17px}
 .nb{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:2px;width:64px}.nb span{flex-basis:100%;text-align:center}.nb .gm{width:16px;height:21px}
 .cd.dkc{background:#244257;color:#e0b020;border-color:#e0b020;align-items:center;justify-content:center;gap:2px}.dkc b{font:700 1.5rem Georgia,serif}.dkc small{opacity:.8}
+
+.pl,.pl.on{grid-template-areas:"a t" "c b";grid-template-columns:1fr 1fr;gap:2px 8px;align-items:center}
+.pa{grid-area:a;display:flex;align-items:baseline;gap:8px;min-width:0}.pa .pp{font-size:1.5rem;min-width:0}.pa .pnm{max-width:none;flex:1;min-width:0}
+.cnt{grid-area:c;justify-self:start}.gt{grid-area:t}.gb{grid-area:b}.gs{justify-content:flex-start;gap:3px}.pl .gm{width:20px;height:27px}
+.tb{display:flex;gap:10px;justify-content:center;align-items:flex-start}.col{display:flex;flex-direction:column;gap:6px;align-items:center}.nobc{gap:8px}
+.ph .tb{gap:6px}.ph .nb{width:56px}.ph .nb .gm{width:13px;height:17px}
+
+.gsp{width:20px;flex:none}.cd.nob{background:#d8c9a3;border-color:#8a6d2f}.nobc{gap:6px}
 </style></head><body>
 <div id="app"></div><div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -119,9 +127,9 @@ function push(){V=pub();render();S.pl.forEach((p,i)=>{const c=cn[p.n];c&&c.open&
 
 /* ---------- piezas de interfaz ---------- */
 const chip=(x,n,oc,z)=>`<span class="ch c${x} ${z||''}" ${oc?`onclick="${oc}"`:''}>${n}</span>`;
-const cardH=(c,oc)=>c?`<div class="cd" style="border-color:${FC[c.c]}" ${oc?`onclick="${oc}"`:''}><div class="top"><b>${c.p||''}</b></div><div class="cs">${c.k.map((k,x)=>k?gem(x,k,1,'','',1):'').join('')}</div></div>`:'<div class="cd e"></div>';
+const cardH=(c,oc)=>c?`<div class="cd" style="border-color:${FC[c.c]}" ${oc?`onclick="${oc}"`:''}><div class="top"><b>${c.p||''}</b></div><div class="cs">${c.k.map((k,x)=>k?gem(x,k,0):'').join('')}</div></div>`:'<div class="cd e"></div>';
 const deckH=(l,n,oc)=>n?`<div class="cd dkc" ${oc?`onclick="${oc}"`:''}><b>${'I'.repeat(l+1)}</b><small>${n}</small></div>`:'<div class="cd e"></div>';
-const nobH=n=>`<div class="nb"><span>★3</span>${n.k.map((k,x)=>k?gem(x,k,1,'','',1):'').join('')}</div>`;
+const nobH=n=>`<div class="cd nob"><div class="top"><b>3</b></div><div class="cs">${n.k.map((k,x)=>k?gem(x,k,1,'','',1):'').join('')}</div></div>`;
 const render=()=>{if(!V)return;role=='host'?board():hand()};
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)}
 
@@ -131,13 +139,14 @@ const gem=(x,n,sq,oc,z,c)=>{n=Math.min(n,7);const sk=x==4?'#9aa4ad':'#0007';let 
  for(let k=0;k<n;k++){const y=c?33-k*5:30-k*4;
   g+=sq?`<rect x="3" y="${y}" width="24" height="${c?5.2:4.2}" rx="1.5" fill="${FC[x]}" stroke="${sk}" stroke-width=".8"/>`:`<rect x="2" y="${y}" width="26" height="4" fill="${SH[x]}"/><ellipse cx="15" cy="${y+4}" rx="13" ry="4.5" fill="${SH[x]}" stroke="${sk}" stroke-width=".8"/><ellipse cx="15" cy="${y}" rx="13" ry="4.5" fill="${FC[x]}" stroke="${sk}" stroke-width=".8"/>`}
  return `<svg class="gm ${z||''}" viewBox="0 0 30 40" ${oc?`onclick="${oc}"`:''}>${g}</svg>`};
-const plH=v=>`<div class="pls">${v.pl.map((p,i)=>`<div class="pl ${i==v.turn&&!v.over?'on':''} ${role!='host'&&i==me?'me':''}"><b class="pnm">${p.n}</b><span class="pp">${p.pts}</span><small class="cnt">🃏${p.nc} 🔒${p.nr} 👑${p.nn}</small><div class="gs gt">${p.tok.map((n,x)=>gem(x,n,0)).join('')}</div><div class="gs gb">${p.bon.map((n,x)=>gem(x,n,1)).join('')}</div></div>`).join('')}</div>`;
+const OR=[5,0,1,2,3,4];
+const plH=v=>`<div class="pls">${v.pl.map((p,i)=>`<div class="pl ${i==v.turn&&!v.over?'on':''} ${role!='host'&&i==me?'me':''}"><div class="pa"><span class="pp">${p.pts}</span><b class="pnm">${p.n}</b></div><small class="cnt">🃏${p.nc} 🔒${p.nr} 👑${p.nn}</small><div class="gs gt">${OR.map(x=>gem(x,p.tok[x],0)).join('')}</div><div class="gs gb"><i class="gsp"></i>${p.bon.map((n,x)=>gem(x,n,1)).join('')}</div></div>`).join('')}</div>`;
+const tbl=(v,f)=>`<div class="tb">${[0,1,2].map(l=>`<div class="col">${deckH(l,v.dk[l],f?f.d(l):'')}${v.rows[l].map((c,i)=>cardH(c,f&&c?f.c(l,i):'')).join('')}</div>`).join('')}<div class="col nobc">${v.nobles.map(nobH).join('')}</div></div>`;
 function board(){const v=V;
  if(v.st=='lobby'){app.innerHTML=`<div class="box"><h1>Splendor</h1><div>Código de la mesa</div><h1>${v.code}</h1><div>Jugadores conectados (${v.pl.length}/4):</div>${v.pl.map(p=>`<div><b>${p.n}</b></div>`).join('')||'<small>Nadie todavía</small>'}<button ${v.pl.length<2?'disabled':''} onclick="start()">Empezar partida</button></div>`;return}
  app.innerHTML=`${plH(v)}${v.over?`<div class="win">Ganó ${v.pl[v.win].n}</div>`:''}
- <div class="rw">${v.nobles.map(nobH).join('')}</div>
- ${[2,1,0].map(l=>`<div class="lv">${deckH(l,v.dk[l])}${v.rows[l].map(c=>cardH(c)).join('')}</div>`).join('')}
- <div class="rw">${v.bank.map((n,x)=>gem(x,n,0,'','lg')).join('')}</div>
+ <div class="rw">${OR.map(x=>gem(x,v.bank[x],0,'','lg')).join('')}</div>
+ ${tbl(v)}
  <div class="log">${v.log.join('<br>')}</div>`}
 
 const okTake=()=>{const av=V.bank.slice(0,5).filter(n=>n>0).length;return(pk.length==2&&pk[0]==pk[1]&&V.bank[pk[0]]>=4)||(pk.length>0&&new Set(pk).size==pk.length&&pk.length==Math.min(3,av))};
@@ -149,9 +158,9 @@ function hand(){const v=V,m=v.pl[me];
  if(v.st=='lobby'){app.innerHTML=`<div class="box"><h1>Splendor</h1><div>Conectado como <b>${m.n}</b>.<br>Esperando que el tablero empiece la partida…</div>${v.pl.map(p=>`<div>${p.n}</div>`).join('')}</div>`;return}
  const mine=v.turn==me&&!v.over,disc=mine&&v.pend,act=mine&&!v.pend;
  let h=plH(v)+(v.over?`<div class="win">Ganó ${v.pl[v.win].n}</div>`:'');
- if(disc)h+=`<div class="st on">Tenés más de 10 fichas: tocá para devolver</div><div class="rw">${m.tok.map((n,x)=>n?gem(x,n,0,`go({a:'disc',c:${x}})`,'lg'):'').join('')}</div>`;
- h+=sec('m','Mesa',`<div class="rw">${v.nobles.map(nobH).join('')}</div>`+[2,1,0].map(l=>`<div class="lv">${deckH(l,v.dk[l],act&&PR.res.length<3?`sel={s:'d',l:${l}};render()`:'')}${v.rows[l].map((c,i)=>cardH(c,act&&c?`sel={s:'t',l:${l},i:${i}};render()`:'')).join('')}</div>`).join(''));
- h+=sec('b','Banco',`<div class="rw">${v.bank.map((n,x)=>gem(x,n,0,act&&x<5&&n>0?`pick(${x})`:'','lg')).join('')}</div>`+(act?`<div class="rw">${pk.map(x=>chip(x,'')).join('')}<button ${okTake()?'':'disabled'} onclick="go({a:'take',c:pk})">Tomar fichas</button></div><small>3 colores distintos, o 2 iguales si el banco tiene 4 o más.</small>`:''));
+ if(disc)h+=`<div class="st on">Tenés más de 10 fichas: tocá para devolver</div><div class="rw">${OR.map(x=>m.tok[x]?gem(x,m.tok[x],0,`go({a:'disc',c:${x}})`,'lg'):'').join('')}</div>`;
+ h+=sec('b','Banco',`<div class="rw">${OR.map(x=>gem(x,v.bank[x],0,act&&x<5&&v.bank[x]>0?`pick(${x})`:'','lg')).join('')}</div>`+(act?`<div class="rw">${pk.map(x=>chip(x,'')).join('')}<button ${okTake()?'':'disabled'} onclick="go({a:'take',c:pk})">Tomar fichas</button></div><small>3 colores distintos, o 2 iguales si el banco tiene 4 o más.</small>`:''));
+ const F=act?{d:l=>PR.res.length<3?`sel={s:'d',l:${l}};render()`:'',c:(l,i)=>`sel={s:'t',l:${l},i:${i}};render()`}:null;h+=sec('m','Mesa',tbl(v,F));
  h+=sec('r','Mis reservadas (solo las ves vos)',`<div class="rw">${PR.res.map((c,i)=>cardH(c,act?`sel={s:'r',i:${i}};render()`:'')).join('')||'<small>Ninguna</small>'}</div>`);
  h+=sec('c','Mis cartas y nobles',`<div class="rw">${PR.cards.slice().sort((a,b)=>a.c-b.c).map(c=>cardH(c)).join('')||'<small>Ninguna</small>'}${PR.nob.map(nobH).join('')}</div>`);
  if(act&&sel&&sel.s=='d'){h+=`<div class="sel">${deckH(sel.l,v.dk[sel.l])}<div>Reservar la carta de arriba del mazo, sin verla.<br><br><button onclick="go({a:'res',s:'d',l:${sel.l}})">Reservar</button> <button class="s" onclick="sel=null;render()">✕</button></div></div>`}else if(act&&sel){const c=sel.s=='r'?PR.res[sel.i]:v.rows[sel.l][sel.i];
@@ -160,18 +169,19 @@ function hand(){const v=V,m=v.pl[me];
  h+=`<div class="log">${v.log.slice(-3).join('<br>')}</div>`;app.innerHTML=h}
 
 /* ---------- conexión ---------- */
-function entry(msg){app.innerHTML=`<div class="box"><h1>Splendor</h1><button onclick="host()">Crear mesa (tablero)</button><div>o sumate como jugador</div><input id="cd" placeholder="código de la mesa" maxlength="4" autocapitalize="none" autocomplete="off"><input id="nm" placeholder="tu nombre" maxlength="12"><button class="s" onclick="join()">Unirme</button><div id="st">${msg||''}</div></div>`;document.getElementById('nm').value=ls('nm')||'';document.getElementById('cd').value=ls('cd')||''}
+function entry(msg){app.innerHTML=`<div class="box"><h1>Splendor</h1><button onclick="host()">Crear mesa (tablero)</button><div>o sumate como jugador</div><input id="cd" placeholder="código de la mesa" maxlength="12" autocapitalize="none" autocomplete="off"><input id="nm" placeholder="tu nombre" maxlength="12"><button class="s" onclick="join()">Unirme</button><div id="st">${msg||''}</div></div>`;document.getElementById('nm').value=ls('nm')||'';document.getElementById('cd').value=ls('cd')||'123'}
 const st=t=>{const e=document.getElementById('st');if(e)e.textContent=t};
-function host(){role='host';code=Array.from({length:4},()=>'abcdefghjkmnpqrstuvwxyz23456789'[R(31)]).join('');
+const clean=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);
+function host(){role='host';code=clean(document.getElementById('cd').value)||'123';try{localStorage.setItem('cd',code)}catch(e){}
  S={st:'lobby',pl:[],log:[]};peer=new Peer('splendor-'+code);
- peer.on('open',push);peer.on('error',e=>e.type=='unavailable-id'?host():toast('Error: '+e.type));
+ peer.on('open',push);peer.on('error',e=>e.type=='unavailable-id'?entry('Ese código de mesa ya está en uso. Probá con otro.'):toast('Error: '+e.type));
  peer.on('connection',c=>{c.on('data',d=>{
   if(d.a=='hi'){const n=String(d.n||'').replace(/[^\wáéíóúñÁÉÍÓÚÑ \-]/g,'').trim().slice(0,12)||'Jugador';let i=S.pl.findIndex(p=>p.n==n);
    if(i<0){if(S.st!='lobby')return c.send({err:'La partida ya empezó'});if(S.pl.length>=4)return c.send({err:'Mesa llena'});S.pl.push(newP(n))}
    c.pn=n;cn[n]=c;push()}
   else if(c.pn)act(S.pl.findIndex(p=>p.n==c.pn),d)})})}
-function join(){role='guest';document.body.className='ph';const c=document.getElementById('cd').value.trim().toLowerCase(),n=document.getElementById('nm').value.trim();
- if(c.length!=4||!n)return st('Escribí el código y tu nombre');try{localStorage.setItem('nm',n);localStorage.setItem('cd',c)}catch(e){}
+function join(){role='guest';document.body.className='ph';const c=clean(document.getElementById('cd').value),n=document.getElementById('nm').value.trim();
+ if(!c||!n)return st('Escribí el código y tu nombre');try{localStorage.setItem('nm',n);localStorage.setItem('cd',c)}catch(e){}
  st('Conectando…');peer=new Peer();
  peer.on('open',()=>{conn=peer.connect('splendor-'+c,{reliable:true});conn.on('open',()=>conn.send({a:'hi',n}));
   conn.on('data',d=>{if(d.err){toast(d.err);return}V=d.v;me=d.me;PR=d.pr;if(V.st=='play'&&V.turn==me&&pt!=me&&navigator.vibrate)navigator.vibrate(200);pt=V.turn;render()});
