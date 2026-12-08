@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10202b">
+<title>Splendor</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#10202b;color:#eef2f5;font:15px/1.3 system-ui,sans-serif}
+#app{max-width:1000px;margin:auto;padding:10px 10px calc(30px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+h1{font:700 2.6rem Georgia,serif;margin:.3em 0;color:#e0b020}h3{margin:6px 0 2px;font-size:.9rem;opacity:.75;text-transform:uppercase;letter-spacing:.06em}
+.box{display:flex;flex-direction:column;gap:10px;text-align:center;margin-top:12vh}
+button{font:inherit;font-weight:600;padding:9px 14px;border-radius:8px;border:0;background:#e0b020;color:#1b1b1b}
+button.s{background:#2a4a5e;color:#eef2f5}button.sm{padding:3px 8px;font-size:.75rem}button:disabled{opacity:.35}
+input{font:inherit;font-size:1.2rem;text-align:center;padding:10px;border-radius:8px;border:2px solid #2a4a5e;background:#eef2f5;color:#111}
+.bar{display:flex;justify-content:space-between;align-items:center;background:#1a3140;padding:8px 12px;border-radius:10px;gap:8px}
+.st{text-align:center;padding:8px;border-radius:8px;background:#1a3140}.st.on{background:#e0b020;color:#1b1b1b;font-weight:700}
+.tabs{display:flex;gap:6px}.tabs button{flex:1}
+.rw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ch{display:inline-flex;min-width:26px;height:26px;border-radius:13px;align-items:center;justify-content:center;font:700 13px sans-serif;color:#fff;border:1px solid #0007}
+.ch.lg{min-width:46px;height:46px;border-radius:23px;font-size:20px}
+.c0{background:#eceff1;color:#222}.c1{background:#3b82f6}.c2{background:#22a05a}.c3{background:#d93a3a}.c4{background:#3a3a42;border-color:#999}.c5{background:#e0b020;color:#222}
+.cd{width:74px;height:98px;background:#f4efe2;color:#222;border-radius:8px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;border-bottom:7px solid #999;flex:none}
+.cd.e{background:#ffffff10;border:2px dashed #ffffff30}.cd .top{display:flex;justify-content:space-between;align-items:center;font-size:1.2rem}
+.cd .cs{display:flex;flex-wrap:wrap;gap:2px}.cd .cs .ch{min-width:20px;height:20px;font-size:11px}.cd .top .ch{width:20px;height:20px;min-width:20px}
+.nb{width:62px;background:#d8c9a3;color:#222;border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:2px;align-items:center;font-weight:700}
+.lv{display:flex;gap:8px;align-items:center}.dk{width:60px;text-align:center;font-size:.8rem;opacity:.85}
+.pls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.pl{background:#1a3140;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px}.pl.on{outline:3px solid #e0b020}
+.log{font-size:.85rem;opacity:.8;min-height:3.6em}.win{font:700 2rem Georgia,serif;color:#e0b020;text-align:center}
+.sel{position:sticky;bottom:8px;background:#1a3140;border:2px solid #e0b020;border-radius:12px;padding:8px;display:flex;gap:10px;align-items:center}
+#toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#d93a3a;padding:8px 14px;border-radius:8px;display:none}
+</style></head><body>
+<div id="app"></div><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const CN=['Blanco','Azul','Verde','Rojo','Negro','Oro'];
+const app=document.getElementById('app');
+let peer,conn,S,role,me,code,V,PR,sel=null,pk=[],tab='m';const cn={};
+const R=n=>Math.random()*n|0,sum=a=>a.reduce((x,y)=>x+y,0);
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const ls=k=>{try{return localStorage.getItem(k)}catch(e){}};
+
+/* ---------- reglas ---------- */
+function mk(l,c){const T=[[3,5],[5,8],[7,11]][l],nc=[2+R(2),2+R(2),3+R(2)][l],o=shuf([0,1,2,3,4].filter(x=>x!=c)).slice(0,nc),k=[0,0,0,0,0];
+ o.forEach(x=>k[x]=1);for(let r=T[0]+R(T[1]-T[0]+1)-nc;r>0;r--){const x=o[R(nc)];if(k[x]<[4,5,7][l])k[x]++}
+ return{l,c,p:[R(8)?0:1,[1,2,2,3][R(4)],[3,4,4,5][R(4)]][l],k}}
+const bonus=p=>{const b=[0,0,0,0,0];p.cards.forEach(c=>b[c.c]++);return b};
+const pts=p=>sum(p.cards.map(c=>c.p))+p.nob.length*3;
+const gold=(t,b,k)=>{let g=0;k.forEach((n,x)=>{n=Math.max(0,n-b[x]);if(n>t[x])g+=n-t[x]});return g<=t[5]?g:-1};
+const newP=n=>({n,tok:[0,0,0,0,0,0],cards:[],res:[],nob:[]});
+const say=t=>{S.log.push(t);S.log=S.log.slice(-5)};
+function start(){const n=S.pl.length;if(n<2)return;const t=[0,0,4,5,7][n];
+ S.bank=[t,t,t,t,t,5];
+ S.decks=[0,1,2].map(l=>{const d=[];for(let c=0;c<5;c++)for(let i=0;i<[8,6,4][l];i++)d.push(mk(l,c));return shuf(d)});
+ S.rows=S.decks.map(d=>[0,1,2,3].map(()=>d.pop()));
+ S.nobles=Array.from({length:n+1},()=>{const k=[0,0,0,0,0];shuf([0,1,2,3,4]).slice(0,R(2)?3:2).forEach((x,_,a)=>k[x]=a.length==3?3:4);return{k}});
+ S.turn=0;S.st='play';S.over=0;S.last=0;S.pend=0;S.log=['¡Empieza la partida!'];push()}
+const bad=i=>{const c=S.pl[i]&&cn[S.pl[i].n];c&&c.open&&c.send({err:'Jugada no válida'})};
+function act(i,a){
+ if(S.st!='play'||S.over||i!=S.turn)return bad(i);const P=S.pl[i];
+ if(S.pend){if(a.a!='disc'||!(P.tok[a.c]>0))return bad(i);P.tok[a.c]--;S.bank[a.c]++;if(sum(P.tok)<=10){S.pend=0;return fin(i)}return push()}
+ if(a.a=='take'){const c=a.c,av=S.bank.slice(0,5).filter(n=>n>0).length;
+  if(!Array.isArray(c)||!c.length||c.length>3||c.some(x=>!(x>=0&&x<5)))return bad(i);
+  if(c.length==2&&c[0]==c[1]){if(S.bank[c[0]]<4)return bad(i)}
+  else if(new Set(c).size!=c.length||c.length!=Math.min(3,av)||c.some(x=>S.bank[x]<1))return bad(i);
+  c.forEach(x=>{S.bank[x]--;P.tok[x]++});say(P.n+' toma fichas')}
+ else if(a.a=='buy'){let cd;if(a.s=='r')cd=P.res[a.i];else if(a.s=='t'&&S.rows[a.l])cd=S.rows[a.l][a.i];
+  if(!cd||gold(P.tok,bonus(P),cd.k)<0)return bad(i);
+  const b=bonus(P);cd.k.forEach((k,x)=>{const n=Math.max(0,k-b[x]),u=Math.min(n,P.tok[x]);P.tok[x]-=u;S.bank[x]+=u;P.tok[5]-=n-u;S.bank[5]+=n-u});
+  if(a.s=='r')P.res.splice(a.i,1);else S.rows[a.l][a.i]=S.decks[a.l].pop()||null;
+  P.cards.push(cd);say(P.n+' compra una carta de nivel '+(cd.l+1))}
+ else if(a.a=='res'){if(P.res.length>=3)return bad(i);let cd;
+  if(a.s=='d'&&S.decks[a.l])cd=S.decks[a.l].pop();else if(a.s=='t'&&S.rows[a.l]){cd=S.rows[a.l][a.i];if(cd)S.rows[a.l][a.i]=S.decks[a.l].pop()||null}
+  if(!cd)return bad(i);P.res.push(cd);if(S.bank[5]>0){S.bank[5]--;P.tok[5]++}say(P.n+' reserva una carta')}
+ else return bad(i);
+ if(sum(P.tok)>10){S.pend=1;say(P.n+' debe devolver fichas');return push()}
+ fin(i)}
+function fin(i){const P=S.pl[i],b=bonus(P),k=S.nobles.findIndex(n=>n.k.every((r,x)=>b[x]>=r));
+ if(k>=0){P.nob.push(S.nobles.splice(k,1)[0]);say(P.n+' recibe un noble (+3)')}
+ if(pts(P)>=15&&!S.last){S.last=1;say('Alguien llegó a 15: última ronda')}
+ S.turn=(i+1)%S.pl.length;
+ if(S.turn==0&&S.last){S.over=1;S.win=S.pl.map((p,j)=>j).sort((x,y)=>pts(S.pl[y])-pts(S.pl[x])||S.pl[x].cards.length-S.pl[y].cards.length)[0]}
+ push()}
+
+/* ---------- estado que se comparte ---------- */
+const pub=()=>({st:S.st,code,pl:S.pl.map(p=>({n:p.n,pts:pts(p),tok:p.tok,bon:bonus(p),nr:p.res.length,nc:p.cards.length})),bank:S.bank,rows:S.rows,dk:S.decks?S.decks.map(d=>d.length):[],nobles:S.nobles||[],turn:S.turn,pend:S.pend,over:S.over,win:S.win,last:S.last,log:S.log});
+function push(){V=pub();render();S.pl.forEach((p,i)=>{const c=cn[p.n];c&&c.open&&c.send({v:V,me:i,pr:{cards:p.cards,res:p.res,nob:p.nob}})})}
+
+/* ---------- piezas de interfaz ---------- */
+const chip=(x,n,oc,z)=>`<span class="ch c${x} ${z||''}" ${oc?`onclick="${oc}"`:''}>${n}</span>`;
+const cardH=(c,oc)=>c?`<div class="cd" style="border-color:var(--x);border-bottom-color:${['#eceff1','#3b82f6','#22a05a','#d93a3a','#3a3a42'][c.c]}" ${oc?`onclick="${oc}"`:''}><div class="top"><b>${c.p||''}</b>${chip(c.c,'')}</div><div class="cs">${c.k.map((k,x)=>k?chip(x,k):'').join('')}</div></div>`:'<div class="cd e"></div>';
+const nobH=n=>`<div class="nb"><span>★3</span>${n.k.map((k,x)=>k?chip(x,k):'').join('')}</div>`;
+const render=()=>{if(!V)return;role=='host'?board():hand()};
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)}
+
+function board(){const v=V;
+ if(v.st=='lobby'){app.innerHTML=`<div class="box"><h1>Splendor</h1><div>Código de la mesa</div><h1>${v.code}</h1><div>Jugadores conectados (${v.pl.length}/4):</div>${v.pl.map(p=>`<div><b>${p.n}</b></div>`).join('')||'<small>Nadie todavía</small>'}<button ${v.pl.length<2?'disabled':''} onclick="start()">Empezar partida</button></div>`;return}
+ app.innerHTML=`<div class="bar"><b>Splendor</b><span>${v.over?'Fin de la partida':'Turno de <b>'+v.pl[v.turn].n+'</b>'+(v.pend?' (devolviendo fichas)':'')}${v.last&&!v.over?' · última ronda':''}</span></div>
+ ${v.over?`<div class="win">Ganó ${v.pl[v.win].n}</div>`:''}
+ <div class="rw">${v.nobles.map(nobH).join('')}</div>
+ ${[2,1,0].map(l=>`<div class="lv"><div class="dk">Nivel ${l+1}<br>${v.dk[l]} en mazo</div>${v.rows[l].map(c=>cardH(c)).join('')}</div>`).join('')}
+ <div class="rw">${v.bank.map((n,x)=>chip(x,n,'','lg')).join('')}</div>
+ <div class="pls">${v.pl.map((p,i)=>`<div class="pl ${i==v.turn&&!v.over?'on':''}"><div><b>${p.n}</b> · ${p.pts} pts</div><div class="rw">${p.tok.map((n,x)=>chip(x,n)).join('')}</div><div class="rw">${p.bon.map((n,x)=>chip(x,n)).join('')}<small>cartas ${p.nc} · reservadas ${p.nr}</small></div></div>`).join('')}</div>
+ <div class="log">${v.log.join('<br>')}</div>`}
+
+const okTake=()=>{const av=V.bank.slice(0,5).filter(n=>n>0).length;return(pk.length==2&&pk[0]==pk[1]&&V.bank[pk[0]]>=4)||(pk.length>0&&new Set(pk).size==pk.length&&pk.length==Math.min(3,av))};
+function pick(c){if(pk.length==2&&pk[0]==pk[1])pk=pk[0]==c?[]:[c];else if(pk.includes(c))pk=pk.length==1?[c,c]:pk.filter(x=>x!=c);else if(pk.length<3)pk.push(c);render()}
+function go(a){conn.send(a);pk=[];sel=null}
+function hand(){const v=V,m=v.pl[me];
+ if(v.st=='lobby'){app.innerHTML=`<div class="box"><h1>Splendor</h1><div>Conectado como <b>${m.n}</b>.<br>Esperando que el tablero empiece la partida…</div>${v.pl.map(p=>`<div>${p.n}</div>`).join('')}</div>`;return}
+ const mine=v.turn==me&&!v.over,disc=mine&&v.pend;
+ let h=`<div class="bar"><b>${m.n}</b><span>${m.pts} pts</span></div><div class="st ${mine?'on':''}">${v.over?'Ganó '+v.pl[v.win].n:disc?'Tenés más de 10 fichas: tocá una para devolverla':mine?'¡Es tu turno!':'Turno de '+v.pl[v.turn].n}</div>`;
+ if(disc)h+=`<div class="rw">${m.tok.map((n,x)=>n?chip(x,n,`go({a:'disc',c:${x}})`,'lg'):'').join('')}</div>`;
+ h+=`<div class="tabs">${[['m','Mi mano'],['f','Fichas'],['t','Mesa']].map(([k,l])=>`<button class="${tab==k?'':'s'}" onclick="tab='${k}';render()">${l}</button>`).join('')}</div>`;
+ const act=mine&&!v.pend;
+ if(tab=='m')h+=`<h3>Mis fichas</h3><div class="rw">${m.tok.map((n,x)=>chip(x,n,'','lg')).join('')}</div>
+  <h3>Descuentos de mis cartas</h3><div class="rw">${m.bon.map((n,x)=>chip(x,n)).join('')}</div>
+  <h3>Reservadas (solo vos las ves)</h3><div class="rw">${PR.res.map((c,i)=>cardH(c,act?`sel={s:'r',i:${i}};render()`:'')).join('')||'<small>Ninguna</small>'}</div>
+  <h3>Compradas</h3><div class="rw">${PR.cards.slice().sort((a,b)=>a.c-b.c).map(c=>cardH(c)).join('')||'<small>Ninguna</small>'}</div>
+  ${PR.nob.length?`<h3>Nobles</h3><div class="rw">${PR.nob.map(nobH).join('')}</div>`:''}
+  <h3>Rivales</h3>${v.pl.map((p,i)=>i==me?'':`<div>${p.n}: <b>${p.pts}</b> pts · ${sum(p.tok)} fichas · ${p.nc} cartas</div>`).join('')}`;
+ else if(tab=='f')h+=`<h3>Banco</h3><div class="rw">${v.bank.map((n,x)=>chip(x,n,act&&x<5&&n>0?`pick(${x})`:'','lg')).join('')}</div>`+(act?`<div class="rw">Elegidas: ${pk.map(x=>chip(x,'')).join('')||'—'}</div><button ${okTake()?'':'disabled'} onclick="go({a:'take',c:pk})">Tomar fichas</button><small>3 colores distintos, o 2 iguales si el banco tiene 4 o más.</small>`:'<small>Esperá tu turno para tomar fichas.</small>');
+ else h+=`<h3>Nobles</h3><div class="rw">${v.nobles.map(nobH).join('')}</div>`+[2,1,0].map(l=>`<div class="lv"><div class="dk">N${l+1}<br>${v.dk[l]}${act&&v.dk[l]&&PR.res.length<3?`<br><button class="s sm" onclick="go({a:'res',s:'d',l:${l}})">Mazo</button>`:''}</div>${v.rows[l].map((c,i)=>cardH(c,act&&c?`sel={s:'t',l:${l},i:${i}};render()`:'')).join('')}</div>`).join('');
+ if(act&&sel){const c=sel.s=='r'?PR.res[sel.i]:v.rows[sel.l][sel.i];
+  if(!c)sel=null;else{const g=gold(m.tok,m.bon,c.k);
+   h+=`<div class="sel">${cardH(c)}<div>${g<0?'No te alcanza':g?'Podés comprarla usando '+g+' de oro':'Podés comprarla'}<br><br><button ${g<0?'disabled':''} onclick="go({a:'buy',s:'${sel.s}',l:${sel.l|0},i:${sel.i}})">Comprar</button> ${sel.s=='t'&&PR.res.length<3?`<button class="s" onclick="go({a:'res',s:'t',l:${sel.l},i:${sel.i}})">Reservar</button>`:''} <button class="s" onclick="sel=null;render()">✕</button></div></div>`}}
+ h+=`<div class="log">${v.log.slice(-3).join('<br>')}</div>`;app.innerHTML=h}
+
+/* ---------- conexión ---------- */
+function entry(msg){app.innerHTML=`<div class="box"><h1>Splendor</h1><button onclick="host()">Crear mesa (tablero)</button><div>o sumate como jugador</div><input id="cd" placeholder="código de la mesa" maxlength="4" autocapitalize="none" autocomplete="off"><input id="nm" placeholder="tu nombre" maxlength="12"><button class="s" onclick="join()">Unirme</button><div id="st">${msg||''}</div></div>`;document.getElementById('nm').value=ls('nm')||'';document.getElementById('cd').value=ls('cd')||''}
+const st=t=>{const e=document.getElementById('st');if(e)e.textContent=t};
+function host(){role='host';code=Array.from({length:4},()=>'abcdefghjkmnpqrstuvwxyz23456789'[R(31)]).join('');
+ S={st:'lobby',pl:[],log:[]};peer=new Peer('splendor-'+code);
+ peer.on('open',push);peer.on('error',e=>e.type=='unavailable-id'?host():toast('Error: '+e.type));
+ peer.on('connection',c=>{c.on('data',d=>{
+  if(d.a=='hi'){const n=String(d.n||'').replace(/[^\wáéíóúñÁÉÍÓÚÑ \-]/g,'').trim().slice(0,12)||'Jugador';let i=S.pl.findIndex(p=>p.n==n);
+   if(i<0){if(S.st!='lobby')return c.send({err:'La partida ya empezó'});if(S.pl.length>=4)return c.send({err:'Mesa llena'});S.pl.push(newP(n))}
+   c.pn=n;cn[n]=c;push()}
+  else if(c.pn)act(S.pl.findIndex(p=>p.n==c.pn),d)})})}
+function join(){role='guest';const c=document.getElementById('cd').value.trim().toLowerCase(),n=document.getElementById('nm').value.trim();
+ if(c.length!=4||!n)return st('Escribí el código y tu nombre');try{localStorage.setItem('nm',n);localStorage.setItem('cd',c)}catch(e){}
+ st('Conectando…');peer=new Peer();
+ peer.on('open',()=>{conn=peer.connect('splendor-'+c,{reliable:true});conn.on('open',()=>conn.send({a:'hi',n}));
+  conn.on('data',d=>{if(d.err){toast(d.err);return}V=d.v;me=d.me;PR=d.pr;render()});
+  conn.on('close',()=>entry('Se perdió la conexión. Entrá de nuevo con el mismo código y nombre.'))});
+ peer.on('error',e=>st(e.type=='peer-unavailable'?'No existe esa mesa. Revisá el código.':'Error: '+e.type))}
+entry();
+</script></body></html>
