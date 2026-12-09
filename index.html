@@ -69,11 +69,22 @@ input{font:inherit;font-size:1.2rem;text-align:center;padding:10px;border-radius
 
 .gsp{width:20px;flex:none}.cd.nob{background:#d8c9a3;border-color:#8a6d2f}.nobc{gap:6px}
 #ver{position:fixed;right:8px;bottom:calc(4px + env(safe-area-inset-bottom,0px));font-size:11px;opacity:.55;pointer-events:none;z-index:0}
+
+.cd{width:88px;height:62px;padding:2px 5px;border-width:4px;border-radius:7px;flex-direction:row;align-items:center;justify-content:flex-start;gap:4px}
+.cd .top{flex:none;min-width:12px;font-size:1.1rem;justify-content:center}.cd .cs{flex:1;gap:2px;align-content:center;justify-content:flex-start}.cd .cs .gm{width:17px;height:23px}
+.cd.dkc{justify-content:center;gap:6px}.dkc b{font-size:1.2rem}.dkc small{font-size:.85rem}
+.ph .cd{width:min(66px,calc((100vw - 32px)/5));height:48px;padding:1px 3px;border-width:3px;gap:2px}
+.ph .cd .top{min-width:9px;font-size:.9rem}.ph .cd .cs{gap:1px}.ph .cd .cs .gm{width:11px;height:15px}
+.tb{display:flex;flex-direction:column;gap:6px;align-items:center}.ph .tb{align-items:flex-start;gap:4px}
+.rw2{display:flex;gap:6px;justify-content:flex-start}.rw2:empty{display:none}.ph .rw2{gap:4px}
+hr.soft{border:0;border-top:1px solid #ffffff26;margin:6px 0 2px;width:100%}
+.bk{display:flex;align-items:flex-end;gap:8px}.bkc{display:flex;gap:3px;margin-left:auto;align-items:flex-end}
+.ph .gm.lg{width:30px;height:40px}.gm.pk1{transform:translateY(-5px);filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #e0b020)}.gm.pk2{transform:translateY(-9px);filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #e0b020) drop-shadow(0 0 7px #e0b020)}
 </style></head><body>
 <div id="ver"></div><div id="app"></div><div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const VER='v10 · 08-12-2026';document.getElementById('ver').textContent=VER;
+const VER='v11 · 08-12-2026';document.getElementById('ver').textContent=VER;
 const CN=['Blanco','Azul','Verde','Rojo','Negro','Oro'];
 const app=document.getElementById('app');
 let peer,conn,S,role,me,code,V,PR,sel=null,pk=[],pt=-1,op={m:1,b:1,r:1,c:0};const cn={};
@@ -143,11 +154,11 @@ const gem=(x,n,sq,oc,z,c)=>{n=Math.min(n,7);const sk=x==4?'#9aa4ad':'#0007';let 
  return `<svg class="gm ${z||''}" viewBox="0 0 30 40" ${oc?`onclick="${oc}"`:''}>${g}</svg>`};
 const OR=[5,0,1,2,3,4];
 const plH=v=>`<div class="pls">${v.pl.map((p,i)=>`<div class="pl ${i==v.turn&&!v.over?'on':''} ${role!='host'&&i==me?'me':''}"><div class="pa"><span class="pp">${p.pts}</span><b class="pnm">${p.n}</b></div><small class="cnt">🃏${p.nc} 🔒${p.nr} 👑${p.nn}</small><div class="gs gt">${OR.map(x=>gem(x,p.tok[x],0)).join('')}</div><div class="gs gb"><i class="gsp"></i>${p.bon.map((n,x)=>gem(x,n,1)).join('')}</div></div>`).join('')}</div>`;
-const tbl=(v,f)=>`<div class="tb">${[0,1,2].map(l=>`<div class="col">${deckH(l,v.dk[l],f?f.d(l):'')}${v.rows[l].map((c,i)=>cardH(c,f&&c?f.c(l,i):'')).join('')}</div>`).join('')}<div class="col nobc">${v.nobles.map(nobH).join('')}</div></div>`;
+const tbl=(v,f)=>`<div class="tb"><div class="rw2">${v.nobles.map(nobH).join('')}</div>${[2,1,0].map(l=>`<div class="rw2">${deckH(l,v.dk[l],f?f.d(l):'')}${v.rows[l].map((c,i)=>cardH(c,f&&c?f.c(l,i):'')).join('')}</div>`).join('')}</div>`;
 function board(){const v=V;
  if(v.st=='lobby'){app.innerHTML=`<div class="box"><h1>Splendor</h1><div>Código de la mesa</div><h1>${v.code}</h1><div>Jugadores conectados (${v.pl.length}/4):</div>${v.pl.map(p=>`<div><b>${p.n}</b></div>`).join('')||'<small>Nadie todavía</small>'}<button ${v.pl.length<2?'disabled':''} onclick="start()">Empezar partida</button></div>`;return}
  app.innerHTML=`${plH(v)}${v.over?`<div class="win">Ganó ${v.pl[v.win].n}</div>`:''}
- <div class="rw">${OR.map(x=>gem(x,v.bank[x],0,'','lg')).join('')}</div>
+ <div class="bk"><div class="bkc">${OR.map(x=>gem(x,v.bank[x],0,'','lg')).join('')}</div></div>
  ${tbl(v)}
  <div class="log">${v.log.join('<br>')}</div>`}
 
@@ -161,9 +172,8 @@ function hand(){const v=V,m=v.pl[me];
  const mine=v.turn==me&&!v.over,disc=mine&&v.pend,act=mine&&!v.pend;
  let h=plH(v)+(v.over?`<div class="win">Ganó ${v.pl[v.win].n}</div>`:'');
  if(disc)h+=`<div class="st on">Tenés más de 10 fichas: tocá para devolver</div><div class="rw">${OR.map(x=>m.tok[x]?gem(x,m.tok[x],0,`go({a:'disc',c:${x}})`,'lg'):'').join('')}</div>`;
- h+=sec('b','Banco',`<div class="rw">${OR.map(x=>gem(x,v.bank[x],0,act&&x<5&&v.bank[x]>0?`pick(${x})`:'','lg')).join('')}</div>`+(act?`<div class="rw">${pk.map(x=>chip(x,'')).join('')}<button ${okTake()?'':'disabled'} onclick="go({a:'take',c:pk})">Tomar fichas</button></div><small>3 colores distintos, o 2 iguales si el banco tiene 4 o más.</small>`:''));
- const F=act?{d:l=>PR.res.length<3?`sel={s:'d',l:${l}};render()`:'',c:(l,i)=>`sel={s:'t',l:${l},i:${i}};render()`}:null;h+=sec('m','Mesa',tbl(v,F));
- h+=sec('r','Mis reservadas (solo las ves vos)',`<div class="rw">${PR.res.map((c,i)=>cardH(c,act?`sel={s:'r',i:${i}};render()`:'')).join('')||'<small>Ninguna</small>'}</div>`);
+ h+=`<div class="bk"><button ${act&&okTake()?'':'disabled'} onclick="go({a:'take',c:pk})">Tomar fichas</button><div class="bkc">${OR.map(x=>{const n=pk.filter(y=>y==x).length;return gem(x,v.bank[x],0,act&&x<5&&v.bank[x]>0?`pick(${x})`:'','lg'+(n?' pk'+n:''))}).join('')}</div></div>`;
+ const F=act?{d:l=>PR.res.length<3?`sel={s:'d',l:${l}};render()`:'',c:(l,i)=>`sel={s:'t',l:${l},i:${i}};render()`}:null;h+=sec('m','Mesa',tbl(v,F)+'<hr class="soft"><div class="rw2">'+[0,1,2].map(i=>PR.res[i]?cardH(PR.res[i],act?`sel={s:'r',i:${i}};render()`:''):'<div class="cd e"></div>').join('')+'</div>');
  h+=sec('c','Mis cartas y nobles',`<div class="rw">${PR.cards.slice().sort((a,b)=>a.c-b.c).map(c=>cardH(c)).join('')||'<small>Ninguna</small>'}${PR.nob.map(nobH).join('')}</div>`);
  if(act&&sel&&sel.s=='d'){h+=`<div class="sel">${deckH(sel.l,v.dk[sel.l])}<div>Reservar la carta de arriba del mazo, sin verla.<br><br><button onclick="go({a:'res',s:'d',l:${sel.l}})">Reservar</button> <button class="s" onclick="sel=null;render()">✕</button></div></div>`}else if(act&&sel){const c=sel.s=='r'?PR.res[sel.i]:v.rows[sel.l][sel.i];
   if(!c)sel=null;else{const g=gold(m.tok,m.bon,c.k);
